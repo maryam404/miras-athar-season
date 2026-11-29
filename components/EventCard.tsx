@@ -7,7 +7,7 @@ import type { SeasonEvent } from "@/data/events";
 import { getZoomPhase, isRegistrationOpen } from "@/lib/attendance";
 import { sendZoomHit } from "@/lib/zoom-hits";
 import { formatEventDuration, formatEventTimeRange, formatTime12h, getEventEndDateTime, getEventStatus } from "@/lib/datetime";
-import { EVALUATION_BEFORE_WINDOW_NOTE, EVALUATION_UNAVAILABLE_NOTE, EVALUATION_WINDOW_ENDED_NOTE } from "@/lib/notices";
+import { EVALUATION_BEFORE_WINDOW_NOTE, EVALUATION_UNAVAILABLE_NOTE } from "@/lib/notices";
 import { getEvaluationPhase } from "@/lib/evaluation";
 import { cn } from "@/lib/cn";
 import AttendanceConfirm from "./AttendanceConfirm";
@@ -55,22 +55,20 @@ export default function EventCard({
   const zoomOpen = hasZoom && zoomPhase === "open";
   const attendingOpen = isRegistrationOpen(event, now);
 
-  // نافذة التقييم (نهاية−15د .. نهاية+60د)، والتوقيتان بلا أي تغيير — القرار 2026-10-31.
-  // الأساس النهائي للمشرفة 2026-11-07: الفتح داخل النافذة مباشر لأي زائرة (بلا شرط تسجيل ولا تأكيد حضور،
+  // نافذة التقييم: تفتح قبل النهاية بـ15 دقيقة — القرار 2026-10-31، وتعديل 2026-11-29: بعد الفتح تبقى فعّالة دائمًا
+  // (لا تظهر نافذة «انتهت فترة تقييم هذا البرنامج» لأي برنامج).
+  // الأساس النهائي للمشرفة 2026-11-07: الفتح مباشر لأي زائرة (بلا شرط تسجيل ولا تأكيد حضور،
   // وبلا نافذة تأكيد)، والنقر على «التقييم» لا يُعتبر تأكيد حضور أبدًا، وإحصائيات الردود تقرأ جداول Google Forms الفعلية كما هي.
   // قرار المشرفة 2026-11-02 (النص الوحيد قبل التفعيل): «سيُتاح تقييم البرنامج بعد انتهائه. شكرًا لمشاركتكِ 🌿»
   // — ويُمنع إطلاقًا ذكر هامش التفعيل قبل النهاية (ربع ساعة) في النافذة أو أي واجهة للموقع.
   const evaluationPhase = getEvaluationPhase(event, now);
   const evaluationLinked = Boolean(event.evaluationLink);
   const evaluationOpen = evaluationLinked && evaluationPhase === "open";
-  // الضغط خارج نافذة رابط موجود: قبل التفعيل = النص الوحيد المعتمد؛ بعد الفترة = «انتهت فترة تقييم هذا البرنامج»؛
-  // والحالات بلا رابط تبقى «التقييم غير متاح حاليًا» في أي وقت — سلوكها بلا تغيير
+  // الضغط خارج نافذة رابط موجود: قبل التفعيل = النص الوحيد المعتمد؛ والحالات بلا رابط تبقى «التقييم غير متاح حاليًا» في أي وقت
   const evaluationNote =
     evaluationLinked && evaluationPhase === "before_window"
       ? EVALUATION_BEFORE_WINDOW_NOTE
-      : evaluationLinked && evaluationPhase === "ended"
-        ? EVALUATION_WINDOW_ENDED_NOTE
-        : EVALUATION_UNAVAILABLE_NOTE;
+      : EVALUATION_UNAVAILABLE_NOTE;
 
   /** ملاحظة Zoom المعتمدة عند عدم إتاحتها (قبل النافذة/بعد نهايتها/بلا رابط) — تُعرض بنافذة الموقع عند الضغط، والزر يبقى أزرقًا نشطًا دائمًا.
    *  نص ما قبل النافذة معتمد 2026-11-02: «سيُتاح الدخول إلى لقاء الزوم وقت البرنامج. شكرًا لاهتمامكِ 🌿» — بلا أي ذكر لتوقيت التفعيل المبكر في أي رسالة. */
@@ -292,7 +290,7 @@ export default function EventCard({
                       الأساس النهائي للمشرفة 2026-11-07: خلال نافذته ومع وجود رابطه تفتح أي زائرة نموذج التقييم مباشرةً بالضغطة نفسها —
                       بلا شرط تسجيل ولا تأكيد حضور ولا اعتماد دخول Zoom، وبلا أي نافذة تأكيد أبدًا، والنقر لا يُعتبر تأكيد حضور؛
                       وقبل التفعيل (مع رابط) تُفتح النافذة بالنص الوحيد المعتمد «سيُتاح تقييم البرنامج بعد انتهائه. شكرًا لمشاركتكِ 🌿» (2026-11-02 بلا أي ذكر لتوقيت التفعيل الداخلي)،
-                      وبعد النافذة «انتهت فترة تقييم هذا البرنامج»، والحالات بلا رابط تبقى «التقييم غير متاح حاليًا» كما هي — بلا disabled ولا تمييز لوني للإغلاق */}
+                      وبعد التفعيل يبقى الزر فعالًا دائمًا — لا نافذة انتهاء (قرار المشرفة 2026-11-29)، والحالات بلا رابط تبقى «التقييم غير متاح حاليًا» كما هي — بلا disabled ولا تمييز لوني للإغلاق */}
                   {evaluationOpen ? (
                     <button
                       type="button"
